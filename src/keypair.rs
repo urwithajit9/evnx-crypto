@@ -43,7 +43,7 @@ use rand::rngs::OsRng;
 use rand_core::RngCore;
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
-use x25519_dalek::{EphemeralSecret, PublicKey as X25519PublicKey, StaticSecret};
+use x25519_dalek::{PublicKey as X25519PublicKey, StaticSecret};
 use zeroize::ZeroizeOnDrop;
 
 use crate::errors::CryptoError;
@@ -290,7 +290,12 @@ pub struct UserPublicKeys {
 /// the user's `MasterKey` before transmission.
 pub fn generate_keypair() -> UserKeypair {
     // Ed25519: generate from random seed
-    let ed25519_signing_key = SigningKey::generate(&mut OsRng);
+    // ed25519-dalek 3 takes a rand_core 0.10 RNG; the crate draws all its
+    // randomness from `rand 0.8`'s OsRng (see Cargo.toml), so the 32-byte seed
+    // comes from there and is wiped once the key holds it.
+    let mut seed = zeroize::Zeroizing::new([0u8; 32]);
+    OsRng.fill_bytes(seed.as_mut());
+    let ed25519_signing_key = SigningKey::from_bytes(&seed);
     let ed25519_public = Ed25519PublicKey(ed25519_signing_key.verifying_key().to_bytes());
     let ed25519_private_seed = ed25519_signing_key.to_bytes();
 
@@ -626,7 +631,13 @@ pub fn wrap_vault_key_for_user(
 ) -> Result<WrappedVaultKey, CryptoError> {
     // ─── Classical half ──────────────────────────────────────────────────────
     // Generate ephemeral keypair — EphemeralSecret zeroizes on drop
-    let eph_secret = EphemeralSecret::random_from_rng(OsRng);
+    // x25519-dalek 3 takes a rand_core 0.10 RNG; an ephemeral secret from 32
+    // OS-random bytes is the same key. `StaticSecret` is used only because it
+    // can be built from bytes: it is dropped (and zeroized) at the end of this
+    // function and never stored, exactly as `EphemeralSecret` was.
+    let mut eph_bytes = zeroize::Zeroizing::new([0u8; 32]);
+    OsRng.fill_bytes(eph_bytes.as_mut());
+    let eph_secret = StaticSecret::from(*eph_bytes);
     let eph_pub = X25519PublicKey::from(&eph_secret);
 
     let recipient_pubkey = X25519PublicKey::from(recipient.x25519.0);
