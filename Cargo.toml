@@ -128,3 +128,11 @@ wasm = ["dep:wasm-bindgen"]
 # [[bench]]
 # name = "crypto_bench"
 # harness = false
+
+# The tests derive keys with Argon2id at its real (memory-hard) parameters
+# dozens of times. Unoptimised, each derivation takes seconds, and that is most
+# of the CI time. Optimising the dependencies in dev and test builds makes it
+# a fraction of that. Profile settings apply only when building this repository:
+# crates that depend on evnx-crypto are not affected.
+[profile.dev.package."*"]
+opt-level = 3
