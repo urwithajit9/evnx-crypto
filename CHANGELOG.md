@@ -6,6 +6,26 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [0.3.0] - unreleased
+
+### Changed
+
+- Minimum supported Rust version is now 1.87 (was 1.85), needed by ctutils
+  0.4.8, which fixes RUSTSEC-2026-0385.
+- **ed25519-dalek 3, x25519-dalek 3 and curve25519-dalek 5.1** (was 2, 2 and
+  4.1.3). Fixes RUSTSEC-2026-0620, a scalar multiplication bug in
+  curve25519-dalek's AVX-512 backend (compiled only by a nightly compiler).
+  The 3.x crates take rand_core 0.10 RNGs; the crate keeps drawing all its
+  randomness from `rand 0.8`'s OsRng, so key generation now builds the
+  Ed25519 seed and the ephemeral X25519 secret from 32 OS-random bytes. Keys,
+  signatures and key wraps are byte-for-byte the same as with 0.2.x: new
+  RFC 8032 and RFC 7748 known-answer tests pin it.
+- A minor version because the public dependency versions changed: a consumer
+  that names `ed25519-dalek` or `x25519-dalek` types alongside this crate must
+  move to 3.x too. No function in this crate changed its signature.
+
+---
+
 ## [0.2.1] - 2026-09-19
 
 Additive. No API changed, so existing consumers are unaffected.

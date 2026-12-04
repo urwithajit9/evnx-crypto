@@ -91,7 +91,7 @@ Server NEVER sees: password, master key, VaultKey, .env plaintext
 evnx-crypto = "0.1"
 ```
 
-Requires Rust 1.85 or later.
+Requires Rust 1.87 or later.
 
 Developing against a local checkout alongside evnx-server or the evnx CLI — the
 `version` is what makes `cargo publish` work for the dependent, the `path` is what
