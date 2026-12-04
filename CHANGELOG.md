@@ -10,6 +10,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Minimum supported Rust version is now 1.87 (was 1.85), needed by ctutils
+  0.4.8, which fixes RUSTSEC-2026-0385.
 - **ed25519-dalek 3, x25519-dalek 3 and curve25519-dalek 5.1** (was 2, 2 and
   4.1.3). Fixes RUSTSEC-2026-0620, a scalar multiplication bug in
   curve25519-dalek's AVX-512 backend (compiled only by a nightly compiler).
