@@ -8,6 +8,12 @@ on:
   pull_request:
     branches: [main]
 
+# A newer push to the same pull request cancels the run in progress; runs on
+# main always finish (they save the cache that pull requests start from).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
@@ -38,21 +44,19 @@ jobs:
         run: cargo clippy --all-targets --all-features -- -D warnings
 
       - name: Run all tests
+        # Every test target, the adversarial (`attacks`) and `integration`
+        # suites included; they used to run a second time in steps of their own.
         # test-utils gates the from_bytes_for_test constructors the suite needs.
         run: cargo test --all-features
-
-      - name: Adversarial tests
-        run: cargo test --test attacks --all-features -- --nocapture
-
-      - name: Run integration tests explicitly
-        run: cargo test --test integration --all-features -- --nocapture
 
       - name: Documentation builds (docs.rs runs this)
         run: cargo doc --no-deps --all-features
 
       - name: Security audit
+        # rust-cache keeps ~/.cargo/bin, so after the first run on main this
+        # is "already installed" rather than a build from source.
         run: |
-          cargo install cargo-audit --quiet
+          cargo install cargo-audit --locked --quiet
           cargo audit
 
   msrv:
